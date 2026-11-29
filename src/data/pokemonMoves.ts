@@ -17,7 +17,8 @@ export async function getPokemonMoves(formId: string): Promise<{
 }> {
   if (!formId.trim()) throw new Error("Forma inválida.");
   const key = "pokego:form-moves:v1:" + formId;
-  const cached = await readPersistentCache<CompatibleMove[]>(key);
+  const cachedEntry = await readPersistentCache<CompatibleMove[]>(key);
+  const cached = cachedEntry && Array.isArray(cachedEntry.value) && cachedEntry.value.every(row => row?.moves?.id === row.move_id && (row.moves.category === "fast" || row.moves.category === "charged")) ? cachedEntry : null;
   if (cached && isCacheFresh(cached.cachedAt, 3600000)) {
     return { data: cached.value, status: "cached", cachedAt: cached.cachedAt };
   }
@@ -28,7 +29,7 @@ export async function getPokemonMoves(formId: string): Promise<{
       .eq("form_id", formId).order("move_id").order("event_limited");
     if (error) throw error;
     const rows = (data ?? []) as unknown as CompatibleMove[];
-    if (rows.some(row => !row.moves || row.moves.id !== row.move_id)) throw new Error("Relações de movimentos incompletas.");
+    if (rows.some(row => !row.moves || row.moves.id !== row.move_id || (row.moves.category !== "fast" && row.moves.category !== "charged"))) throw new Error("Relações de movimentos incompletas.");
     if (!rows.length && cached?.value.length) throw new Error("Consulta vazia; preservando cache anterior.");
     const cachedAt = new Date().toISOString();
     if (rows.length) await writePersistentCache(key, rows);
