@@ -17,3 +17,9 @@ Do not store or redistribute third-party datasets without verified rights. PoGoA
 
 ## Current status
 Existing global moves cache and normalized PostgreSQL schema available; per-form lookup, snapshot fallback and UI are pending. Prioritize this workstream before unrelated backlog. Reuse one PR and batch changes to avoid unnecessary Vercel previews.
+
+## First implementation: read-only GO lookup
+- MOVES now offers Pokémon name/form-slug or National Dex search, exact form selection, fast/charged groups and source metadata.
+- Pokémon detail links to MOVES with its verified species Dex number when available.
+- Cached join results are validated before display; tests use synthetic examples only. Network failure falls back to last valid browser cache.
+- No GO data is invented, no external ingestion or remote writes were added. Empty datasets are explicitly identified and best-moveset algorithms remain pending.

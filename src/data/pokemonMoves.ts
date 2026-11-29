@@ -2,6 +2,7 @@ import { supabase } from "../lib/supabase";
 import { readPersistentCache, writePersistentCache } from "./cache/indexedDb";
 import { isCacheFresh } from "./cache/freshness";
 import type { MoveRow } from "./moves";
+import { isValidCompatibleMoves } from "./pokemonMoveLookup";
 
 export type CompatibleMove = {
   move_id: string;
@@ -18,7 +19,7 @@ export async function getPokemonMoves(formId: string): Promise<{
   if (!formId.trim()) throw new Error("Forma inválida.");
   const key = "pokego:form-moves:v1:" + formId;
   const cachedEntry = await readPersistentCache<CompatibleMove[]>(key);
-  const cached = cachedEntry && Array.isArray(cachedEntry.value) && cachedEntry.value.every(row => row?.moves?.id === row.move_id && (row.moves.category === "fast" || row.moves.category === "charged")) ? cachedEntry : null;
+  const cached = cachedEntry && isValidCompatibleMoves(cachedEntry.value) ? cachedEntry : null;
   if (cached && isCacheFresh(cached.cachedAt, 3600000)) {
     return { data: cached.value, status: "cached", cachedAt: cached.cachedAt };
   }
@@ -28,8 +29,8 @@ export async function getPokemonMoves(formId: string): Promise<{
       .select("move_id,learn_method,event_limited,moves(id,slug,names,type_id,category,pve_damage,pve_energy_delta,pve_duration_ms,pvp_damage,pvp_energy_delta,pvp_duration_turns,source_id,source_url,collected_at,source_updated_at,data_version,pokemon_types(names),data_sources(name))")
       .eq("form_id", formId).order("move_id").order("event_limited");
     if (error) throw error;
-    const rows = (data ?? []) as unknown as CompatibleMove[];
-    if (rows.some(row => !row.moves || row.moves.id !== row.move_id || (row.moves.category !== "fast" && row.moves.category !== "charged"))) throw new Error("Relações de movimentos incompletas.");
+    const rows: unknown = data ?? [];
+    if (!isValidCompatibleMoves(rows)) throw new Error("Relações de movimentos incompletas.");
     if (!rows.length && cached?.value.length) throw new Error("Consulta vazia; preservando cache anterior.");
     const cachedAt = new Date().toISOString();
     if (rows.length) await writePersistentCache(key, rows);

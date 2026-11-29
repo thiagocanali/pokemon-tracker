@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { getGoPokemonCore, type GoPokemonCore } from "../data/goPokemonCore";
 import { getPokemonMoves, type CompatibleMove } from "../data/pokemonMoves";
+import { parsePokemonLookup } from "../data/pokemonMoveLookup";
 import { formatCollectedAt, formatSourceName, formatSourceUpdatedAt } from "../data/provenance";
 
 const route = useRoute();
@@ -30,7 +31,7 @@ const moveType = (row: CompatibleMove) => row.moves?.pokemon_types?.names?.["pt-
 async function searchPokemon() {
   const request = ++latestSearch;
   ++latestMovesRequest;
-  const term = searchTerm.value.trim().replace(/^#/, "");
+  const parsed = parsePokemonLookup(searchTerm.value);
   selectedFormId.value = "";
   forms.value = [];
   compatibleMoves.value = [];
@@ -38,17 +39,17 @@ async function searchPokemon() {
   movesError.value = "";
   formsStatus.value = "";
   movesStatus.value = "";
-  if (!term) return;
-
-  const dexNumber = /^\d+$/.test(term) ? Number(term) : undefined;
-  if (dexNumber !== undefined && (!Number.isSafeInteger(dexNumber) || dexNumber < 1)) {
+  if (parsed.kind === "empty") return;
+  if (parsed.kind === "invalid") {
     searchError.value = "Informe um número válido da Pokédex.";
     return;
   }
 
   searching.value = true;
   try {
-    const result = await getGoPokemonCore(dexNumber === undefined ? term : "", dexNumber);
+    const result = parsed.kind === "dex"
+      ? await getGoPokemonCore("", parsed.dexNumber)
+      : await getGoPokemonCore(parsed.query);
     if (request !== latestSearch) return;
     forms.value = result.data;
     formsStatus.value = result.status;
