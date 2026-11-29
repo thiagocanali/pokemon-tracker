@@ -1,4 +1,3 @@
-import type { CompatibleMove } from "./pokemonMoves";
 export type PokemonLookup = { kind: "empty" } | { kind: "invalid" } | { kind: "dex"; dexNumber: number } | { kind: "name"; query: string };
 /** Parse the search without conflating GO forms with PokéAPI resource IDs. */
 export function parsePokemonLookup(input: string): PokemonLookup {
@@ -12,7 +11,7 @@ export function parsePokemonLookup(input: string): PokemonLookup {
 }
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null && !Array.isArray(value); }
 /** Reject partial, malformed or mismatched GO move joins before accepting a cached snapshot. */
-export function isValidCompatibleMoves(value: unknown): value is CompatibleMove[] {
+export function isValidCompatibleMoves<T extends { move_id: string; event_limited: boolean; learn_method: string | null; moves: { id: string; category: string } | null }>(value: unknown): value is T[] {
   if (!Array.isArray(value)) return false;
   return value.every((row: unknown) => {
     if (!isRecord(row) || typeof row.move_id !== "string" || typeof row.event_limited !== "boolean"
