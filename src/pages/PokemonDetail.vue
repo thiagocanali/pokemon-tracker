@@ -62,7 +62,7 @@ watch(() => route.params.id, (id) => loadPokemon(id as string));
 
     <section class="data-section abilities-section"><div class="section-heading"><div><span class="eyebrow">Jogos principais</span><h2>Habilidades</h2></div></div><div class="ability-list"><span v-for="ability in pokemon.abilities" :key="ability.ability.name">{{ ability.ability.name.replace('-', ' ') }}</span></div></section>
 
-    <section class="data-section moves-section"><div class="section-heading"><div><span class="eyebrow">Jogos principais · PokéAPI</span><h2>Moves disponíveis</h2></div><RouterLink class="section-link" to="/moves">Ver dados de Pokémon GO →</RouterLink></div><div class="move-list"><span v-for="move in pokemon.moves?.slice(0, 12)" :key="move.move.name">{{ move.move.name.replace('-', ' ') }}</span></div><p v-if="!pokemon.moves?.length" class="empty-note">Nenhum move foi encontrado para este Pokémon.</p></section>
+    <section class="data-section moves-section"><div class="section-heading"><div><span class="eyebrow">Jogos principais · PokéAPI</span><h2>Moves disponíveis</h2></div><RouterLink class="section-link" :to="getPokemonDexNumber(pokemon) !== null ? { path: '/moves', query: { pokemon: String(getPokemonDexNumber(pokemon)) } } : '/moves'">Ver dados de Pokémon GO →</RouterLink></div><div class="move-list"><span v-for="move in pokemon.moves?.slice(0, 12)" :key="move.move.name">{{ move.move.name.replace('-', ' ') }}</span></div><p v-if="!pokemon.moves?.length" class="empty-note">Nenhum move foi encontrado para este Pokémon.</p></section>
   </main>
   <main v-else class="loading-state page-shell">
     <span class="eyebrow">Consultando database</span>
